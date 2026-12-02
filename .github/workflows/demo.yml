@@ -1,0 +1,35 @@
+name: Generate Cricket Vaani Demo
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cricket-vaani-demo
+  cancel-in-progress: false
+jobs:
+  demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install video and speech tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core
+          python -m pip install -r requirements.txt
+      - name: Verify score processing
+        run: python -m unittest discover -s tests -v
+      - name: Generate English and Hindi demo videos
+        run: python app.py
+      - name: Check video and audio outputs
+        run: python verify_outputs.py
+      - name: Upload videos and transcripts
+        uses: actions/upload-artifact@v4
+        with:
+          name: cricket-vaani-demo
+          path: output/
+          if-no-files-found: error
+          retention-days: 7
